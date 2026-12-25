@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scam Message Checker</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 600px; margin: 40px auto; padding: 0 16px; color: #1a2233; background: #fff; }
+  textarea { width: 100%; height: 120px; box-sizing: border-box; padding: 12px; font: inherit; }
+  button { margin-top: 10px; padding: 12px 24px; font: inherit; background: #1d4ed8; color: #fff; border: 0; border-radius: 6px; }
+  li { margin-bottom: 10px; }
+</style>
+</head>
+<body>
+<h1>Scam Message Checker</h1>
+<p>Paste a message to see whether it has common warning signs.</p>
+<textarea id="message" aria-label="Message to check"></textarea>
+<button id="check">Check message</button>
+<h2 id="result" aria-live="polite"></h2>
+<ul id="reasons"></ul>
+
+<script>
+// Each rule has: a pattern to find, points, why it is risky, and what to do.
+const rules = [
+  { pattern: /\botp\b/i, points: 30,
+    why: "Mentions an OTP.", fix: "Never tell your OTP to anyone." },
+  { pattern: /\b(share|send|tell)\b.*\b(code|otp|password|pin)\b/i, points: 60,
+    why: "Asks for a secret code or password.", fix: "Never share it, with anyone." },
+  { pattern: /gift ?cards?/i, points: 50,
+    why: "Asks about gift cards, a common way to steal money.", fix: "Call the person on a number you already know." },
+  { pattern: /\b(urgent|urgently|immediately|quickly|expires?)\b/i, points: 20,
+    why: "Tries to rush you.", fix: "Stop and check before doing anything." },
+  { pattern: /\b(click|verify|log ?in)\b/i, points: 25,
+    why: "Asks you to click or verify.", fix: "Don't use the link. Open the official website yourself." },
+  { pattern: /\b(prize|lottery|winner|refund|cashback)\b/i, points: 20,
+    why: "Promises money or a reward.", fix: "Confirm with the company directly." }
+];
+
+document.getElementById("check").onclick = function () {
+  const text = document.getElementById("message").value;
+  const result = document.getElementById("result");
+  const list = document.getElementById("reasons");
+  list.innerHTML = "";
+
+  if (text.trim() === "") {
+    result.textContent = "Please paste a message first.";
+    return;
+  }
+
+  // 1. Detect: keep only the rules that match the message
+  const found = rules.filter(rule => rule.pattern.test(text));
+
+  // 2. Score: add the points, but never go above 100
+  let score = 0;
+  found.forEach(rule => score += rule.points);
+  score = Math.min(score, 100);
+
+  // 3. Decide the level
+  let level = "Low risk";
+  if (score >= 20) level = "Medium risk";
+  if (score >= 60) level = "High risk";
+  result.textContent = level + " (" + score + "/100)";
+
+  // 4. Solve: show why, and what to do
+  found.forEach(rule => {
+    const item = document.createElement("li");
+    item.textContent = rule.why + " What to do: " + rule.fix;
+    list.appendChild(item);
+  });
+  if (found.length === 0) {
+    list.innerHTML = "<li>No known warning signs found. This does not prove it is safe.</li>";
+  }
+};
+</script>
+</body>
+</html>
